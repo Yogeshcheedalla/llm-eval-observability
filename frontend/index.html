@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LLM Evaluation &amp; Observability Platform</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #0a0c12; color: #f3f4f6; margin: 0; padding: 28px; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card { background: #121520; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    button { background: #10b981; color: #052e16; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>LLM Evaluation &amp; Observability Platform</h1>
+    <div class="card">
+      <button onclick="runDemo()">Run Regression Suite &amp; Log OTel Span</button>
+    </div>
+    <div id="out"></div>
+  </div>
+  <script>
+    async function runDemo() {
+      const ev = await (await fetch("/api/eval/run", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({
+        suite_name: "qa-gate", prompt_version: "v2.1",
+        cases: [{ question: "What is BM25?", context: "BM25 is a lexical ranking formula.", answer: "BM25 is a lexical ranking formula." }]
+      }) })).json();
+      await fetch("/api/traces/span", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ trace_id: "tr_1", span_name: "generate", duration_ms: 142.5, tokens: 120 }) });
+      const sum = await (await fetch("/api/telemetry/summary")).json();
+      document.getElementById("out").innerHTML = `<div class="card"><b>CI Gate:</b> ${ev.ci_gate} (Faithfulness: ${ev.faithfulness}, Relevance: ${ev.relevance})<br><b>OTel Summary:</b> ${sum.spans} spans • p95=${sum.p95_ms}ms • Cost=$${sum.total_cost_usd}</div>`;
+    }
+  </script>
+</body>
+</html>
